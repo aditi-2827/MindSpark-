@@ -1,0 +1,34 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  icon?: string;
+  accent?: string;
+}
+const { eyebrow, title, subtitle, icon, accent } = Astro.props;
+---
+<div class="shead" style={accent ? `--accent:${accent}` : ''}>
+  {eyebrow && (
+    <span class="eyebrow shead-eyebrow">
+      {icon && <Icon name={icon} size={15} />}
+      {eyebrow}
+    </span>
+  )}
+  <h2 class="shead-title">{title}</h2>
+  {subtitle && <p class="shead-sub">{subtitle}</p>}
+</div>
+
+<style>
+  .shead { margin-bottom: 2rem; }
+  .shead-eyebrow { color: var(--accent, var(--ink-3)); margin-bottom: 0.7rem; }
+  .shead-title { max-width: 22ch; }
+  .shead-sub {
+    color: var(--ink-2);
+    font-size: 1rem;
+    margin-top: 0.6rem;
+    max-width: 56ch;
+    line-height: 1.6;
+  }
+</style>

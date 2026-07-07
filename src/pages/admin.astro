@@ -1,0 +1,157 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import { getGK, getPolitics, getMythology, getQuiz, sanityEnabled } from '../lib/sanity.js';
+import { RSS_FEEDS } from '../lib/rssFeedService.js';
+
+export const prerender = false; // live counts
+
+const [GK, POLITICS, MYTHOLOGY, QUIZ] = await Promise.all([
+  getGK(), getPolitics(), getMythology(), getQuiz(),
+]);
+
+const gkCount = GK.reduce((n, c) => n + c.items.length, 0);
+const polCount = POLITICS.reduce((n, c) => n + c.items.length, 0);
+const mythCount = MYTHOLOGY.reduce((n, c) => n + c.items.length, 0);
+const feedCount = Object.values(RSS_FEEDS).flat().length;
+
+const stats = [
+  { label: 'Knowledge entries', value: gkCount + polCount + mythCount, icon: 'book', color: 'var(--c-gk)' },
+  { label: 'Quiz questions', value: QUIZ.length, icon: 'quiz', color: 'var(--c-quiz)' },
+  { label: 'News feeds', value: feedCount, icon: 'news', color: 'var(--c-news)' },
+  { label: 'Content sections', value: GK.length + POLITICS.length + MYTHOLOGY.length, icon: 'layers', color: 'var(--c-politics)' },
+];
+
+const links = [
+  { href: '/rss-monitor', title: 'Feed Status', desc: 'Live health check of every RSS source and the cache.', icon: 'refresh' },
+  { href: '/api/feed-status.json', title: 'Feed API', desc: 'Raw JSON: feed health and cache statistics.', icon: 'external' },
+  { href: '/api/rss-feeds.json?category=national', title: 'News API', desc: 'Raw JSON: aggregated headlines by category.', icon: 'external' },
+];
+---
+
+<Layout title="Admin" description="Content and feed overview for MindSpark.">
+  <section class="page-hero" style="--accent:var(--brand)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="layers" size={15} /> Dashboard</span>
+      <h1>Admin overview</h1>
+      <p class="page-lede">A snapshot of everything powering MindSpark — content volume, feed sources, and quick links to the monitoring tools.</p>
+      <div class="src-badge" data-on={sanityEnabled}>
+        <span class="src-dot"></span>
+        {sanityEnabled
+          ? 'Content source: Sanity CMS (live — edits publish instantly)'
+          : 'Content source: built-in fallback (connect Sanity in .env to go live)'}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap admin-body">
+    <div class="stat-grid">
+      {stats.map((s) => (
+        <div class="stat card" style={`--accent:${s.color}`}>
+          <span class="stat-icon"><Icon name={s.icon} size={20} /></span>
+          <strong class="stat-value">{s.value}</strong>
+          <span class="stat-label">{s.label}</span>
+        </div>
+      ))}
+    </div>
+
+    <h3 class="admin-h3">Content breakdown</h3>
+    <div class="breakdown card">
+      {[{ n: 'General Knowledge', c: GK, color: 'var(--c-gk)' }, { n: 'Indian Polity', c: POLITICS, color: 'var(--c-politics)' }, { n: 'Mythology', c: MYTHOLOGY, color: 'var(--c-myth)' }].map((sec) => (
+        <div class="breakdown-sec">
+          <div class="breakdown-head" style={`--accent:${sec.color}`}>
+            <span class="breakdown-dot"></span>
+            <strong>{sec.n}</strong>
+            <span class="breakdown-total">{sec.c.reduce((n, x) => n + x.items.length, 0)} entries</span>
+          </div>
+          <div class="breakdown-cats">
+            {sec.c.map((cat) => (
+              <span class="breakdown-cat">{cat.name} <em>{cat.items.length}</em></span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <h3 class="admin-h3">Tools &amp; endpoints</h3>
+    <div class="tool-links">
+      {links.map((l) => (
+        <a href={l.href} class="tool-link card">
+          <span class="tool-link-icon"><Icon name={l.icon} size={18} /></span>
+          <div>
+            <strong>{l.title}</strong>
+            <p>{l.desc}</p>
+          </div>
+          <span class="tool-link-go"><Icon name="arrow" size={16} /></span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(90% 120% at 0% 0%, var(--brand-tint), transparent 60%), var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin-top: 0.9rem; }
+
+  .admin-body { padding-top: 2.6rem; padding-bottom: 1rem; }
+
+  .src-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    margin-top: 1.2rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    font-size: 0.82rem; font-weight: 500; color: var(--ink-2);
+  }
+  .src-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  .src-badge[data-on="true"] .src-dot { background: var(--ok); }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; }
+  .stat { padding: 1.4rem; }
+  .stat-icon {
+    display: grid; place-items: center;
+    width: 42px; height: 42px; border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 12%, #fff); color: var(--accent);
+    margin-bottom: 1rem;
+  }
+  .stat-value { display: block; font-family: 'Fraunces', serif; font-size: 2rem; font-weight: 600; color: var(--ink); line-height: 1; }
+  .stat-label { font-size: 0.82rem; color: var(--ink-3); }
+  @media (max-width: 780px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+
+  .admin-h3 { margin: 2.6rem 0 1.2rem; }
+
+  .breakdown { padding: 1.6rem; display: flex; flex-direction: column; gap: 1.4rem; }
+  .breakdown-sec { padding-bottom: 1.4rem; border-bottom: 1px solid var(--line); }
+  .breakdown-sec:last-child { padding-bottom: 0; border-bottom: none; }
+  .breakdown-head { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.8rem; }
+  .breakdown-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .breakdown-head strong { font-family: 'Fraunces', serif; font-size: 1.1rem; }
+  .breakdown-total { margin-left: auto; font-size: 0.8rem; color: var(--ink-3); }
+  .breakdown-cats { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .breakdown-cat {
+    font-size: 0.8rem; color: var(--ink-2);
+    background: var(--surface-2); border: 1px solid var(--line);
+    padding: 0.3rem 0.7rem; border-radius: 999px;
+  }
+  .breakdown-cat em { font-style: normal; font-weight: 700; color: var(--ink); }
+
+  .tool-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+  .tool-link { display: flex; align-items: flex-start; gap: 0.85rem; padding: 1.3rem; color: var(--ink); }
+  .tool-link:hover { transform: translateY(-3px); box-shadow: var(--sh-lg); border-color: var(--line-2); color: var(--ink); }
+  .tool-link-icon {
+    display: grid; place-items: center;
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--brand-tint); color: var(--brand); flex-shrink: 0;
+  }
+  .tool-link strong { font-size: 0.98rem; display: block; margin-bottom: 0.2rem; }
+  .tool-link p { font-size: 0.82rem; color: var(--ink-2); line-height: 1.5; }
+  .tool-link-go { color: var(--ink-3); align-self: center; transition: transform 0.2s; }
+  .tool-link:hover .tool-link-go { transform: translateX(3px); }
+  @media (max-width: 820px) { .tool-links { grid-template-columns: 1fr; } }
+</style>

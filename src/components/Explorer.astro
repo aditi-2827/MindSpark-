@@ -1,0 +1,197 @@
+---
+import Icon from './Icon.astro';
+
+interface Item { head: string; body: string; }
+interface Category { name: string; items: Item[]; }
+interface Props {
+  categories: Category[];
+  accent?: string;          // hex for the section colour
+  searchPlaceholder?: string;
+  uid: string;              // unique id prefix for this instance
+}
+const { categories, accent = '#2D40C8', searchPlaceholder = 'Search…', uid } = Astro.props;
+
+const total = categories.reduce((n, c) => n + c.items.length, 0);
+// Flatten into a single list, tagged with category, so filtering is trivial in JS
+const flat = categories.flatMap((c) => c.items.map((it) => ({ ...it, category: c.name })));
+---
+
+<div class="explorer" style={`--accent:${accent}`} data-uid={uid}>
+  <div class="explorer-bar">
+    <label class="field explorer-search">
+      <Icon name="search" size={18} />
+      <input type="search" placeholder={searchPlaceholder} data-role="search" aria-label="Search content" />
+    </label>
+    <span class="explorer-count" data-role="count">{total} entries</span>
+  </div>
+
+  <div class="explorer-chips no-scrollbar" role="group" aria-label="Filter by category">
+    <button class="chip" data-cat="all" aria-pressed="true">All</button>
+    {categories.map((c) => (
+      <button class="chip" data-cat={c.name} aria-pressed="false">{c.name}</button>
+    ))}
+  </div>
+
+  <div class="explorer-grid" data-role="grid">
+    {flat.map((item) => (
+      <details class="entry" data-cat={item.category} data-text={(item.head + ' ' + item.body).toLowerCase()}>
+        <summary class="entry-head">
+          <span class="entry-tag">{item.category}</span>
+          <span class="entry-q">{item.head}</span>
+          <span class="entry-chevron"><Icon name="chevron" size={18} /></span>
+        </summary>
+        <div class="entry-body"><p>{item.body}</p></div>
+      </details>
+    ))}
+  </div>
+
+  <div class="explorer-empty" data-role="empty" hidden>
+    <Icon name="search" size={22} />
+    <p>No entries match your search. Try a different term.</p>
+  </div>
+</div>
+
+<style>
+  .explorer-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+  }
+  .explorer-search { flex: 1; max-width: 420px; }
+  .explorer-count {
+    font-size: 0.82rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .explorer-chips {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+    margin-bottom: 1.6rem;
+  }
+  .explorer-chips .chip[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Masonry-style columns so expanding one card never disturbs its neighbours */
+  .explorer-grid {
+    column-width: 340px;
+    column-gap: 1.1rem;
+  }
+  .entry {
+    break-inside: avoid;
+    margin-bottom: 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--sh-sm);
+    overflow: hidden;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  .entry:hover { border-color: var(--line-2); box-shadow: var(--sh); }
+  .entry[open] { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+
+  .entry-head {
+    list-style: none;
+    cursor: pointer;
+    padding: 1.1rem 1.2rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'tag chev' 'q q';
+    gap: 0.5rem 0.75rem;
+    align-items: start;
+  }
+  .entry-head::-webkit-details-marker { display: none; }
+  .entry-tag {
+    grid-area: tag;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--accent);
+    align-self: center;
+  }
+  .entry-q {
+    grid-area: q;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.06rem;
+    line-height: 1.3;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .entry-chevron {
+    grid-area: chev;
+    color: var(--ink-3);
+    display: grid;
+    place-items: center;
+    transition: transform 0.2s, color 0.2s;
+  }
+  .entry[open] .entry-chevron { transform: rotate(180deg); color: var(--accent); }
+
+  .entry-body {
+    padding: 0 1.2rem 1.2rem;
+    animation: rise 0.25s ease both;
+  }
+  .entry-body p {
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    line-height: 1.72;
+  }
+
+  .explorer-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--ink-3);
+  }
+  .explorer-empty svg { margin: 0 auto 0.6rem; }
+  .explorer-empty p { font-size: 0.95rem; }
+</style>
+
+<script>
+  document.querySelectorAll('.explorer').forEach((root) => {
+    const search = root.querySelector('[data-role="search"]');
+    const count = root.querySelector('[data-role="count"]');
+    const grid = root.querySelector('[data-role="grid"]');
+    const empty = root.querySelector('[data-role="empty"]');
+    const chips = root.querySelectorAll('.chip');
+    const entries = Array.from(root.querySelectorAll('.entry'));
+
+    let activeCat = 'all';
+    let term = '';
+
+    function apply() {
+      let shown = 0;
+      entries.forEach((el) => {
+        const catOk = activeCat === 'all' || el.dataset.cat === activeCat;
+        const textOk = !term || el.dataset.text.includes(term);
+        const visible = catOk && textOk;
+        el.style.display = visible ? '' : 'none';
+        if (visible) shown++;
+      });
+      if (count) count.textContent = `${shown} ${shown === 1 ? 'entry' : 'entries'}`;
+      if (empty) empty.hidden = shown !== 0;
+      if (grid) grid.style.display = shown === 0 ? 'none' : '';
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        chips.forEach((c) => c.setAttribute('aria-pressed', 'false'));
+        chip.setAttribute('aria-pressed', 'true');
+        activeCat = chip.dataset.cat;
+        apply();
+      });
+    });
+
+    search?.addEventListener('input', (e) => {
+      term = e.target.value.trim().toLowerCase();
+      apply();
+    });
+  });
+</script>

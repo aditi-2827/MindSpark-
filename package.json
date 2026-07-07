@@ -1,0 +1,21 @@
+{
+  "name": "mindspark",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "seed": "node --env-file=.env scripts/seed-sanity.mjs"
+  },
+  "dependencies": {
+    "@astrojs/vercel": "^8.2.11",
+    "@sanity/client": "^7.23.0",
+    "@tailwindcss/vite": "^4.1.18",
+    "astro": "^5.16.11",
+    "mongodb": "^7.0.0",
+    "rss-parser": "^3.13.0",
+    "tailwindcss": "^4.1.18"
+  }
+}

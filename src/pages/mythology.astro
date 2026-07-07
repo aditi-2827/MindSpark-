@@ -1,0 +1,38 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Explorer from '../components/Explorer.astro';
+import Icon from '../components/Icon.astro';
+import { getMythology } from '../lib/sanity.js';
+
+export const prerender = false; // rendered live: Sanity edits appear instantly
+
+const MYTHOLOGY = await getMythology();
+const total = MYTHOLOGY.reduce((n, c) => n + c.items.length, 0);
+---
+
+<Layout title="Indian Mythology" description="Explore the Ramayana, the Mahabharata, the Vedas, the deities, and the stories behind India's festivals.">
+  <section class="page-hero" style="--accent:var(--c-myth)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="flame" size={15} /> Indian Mythology</span>
+      <h1>The great epics &amp; their wisdom</h1>
+      <p class="page-lede">{total} retellings and explainers spanning the Ramayana, the Mahabharata, the Vedas and scriptures, the deities, and the mythology behind beloved festivals.</p>
+    </div>
+  </section>
+
+  <section class="wrap page-body">
+    <Explorer categories={MYTHOLOGY} accent="#B45309" uid="myth" searchPlaceholder="Search myths & epics…" />
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+      var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin-top: 0.9rem; }
+  .page-body { padding: 2.6rem 1.5rem 1rem; }
+</style>

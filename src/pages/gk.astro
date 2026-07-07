@@ -1,0 +1,38 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Explorer from '../components/Explorer.astro';
+import Icon from '../components/Icon.astro';
+import { getGK } from '../lib/sanity.js';
+
+export const prerender = false; // rendered live: Sanity edits appear instantly
+
+const GK = await getGK();
+const total = GK.reduce((n, c) => n + c.items.length, 0);
+---
+
+<Layout title="General Knowledge" description="A searchable general knowledge library covering history, geography, science, economy, sports, awards, and national symbols.">
+  <section class="page-hero" style="--accent:var(--c-gk)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="book" size={15} /> General Knowledge</span>
+      <h1>The knowledge library</h1>
+      <p class="page-lede">{total} carefully written entries across {GK.length} themes — from ancient history to national symbols. Tap any card to reveal the answer, or search for a topic.</p>
+    </div>
+  </section>
+
+  <section class="wrap page-body">
+    <Explorer categories={GK} accent="#0E9384" uid="gk" searchPlaceholder="Search general knowledge…" />
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+      var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin-top: 0.9rem; }
+  .page-body { padding: 2.6rem 1.5rem 1rem; }
+</style>

@@ -1,0 +1,151 @@
+---
+import Layout from '../layouts/Layout.astro';
+import NewsCard from '../components/NewsCard.astro';
+import Icon from '../components/Icon.astro';
+import { getLatestNews } from '../server/news.js';
+
+export const prerender = false; // rendered live on each request
+
+const { categories, updatedAt } = await getLatestNews(9);
+const order = ['national', 'international', 'education', 'technology'];
+const totalArticles = order.reduce((n, c) => n + (categories[c]?.articles.length || 0), 0);
+const updatedLabel = new Date(updatedAt).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+---
+
+<Layout title="News" description="Live headlines across national, international, education, and technology, aggregated from trusted sources.">
+  <section class="page-hero" style="--accent:var(--c-news)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="news" size={15} /> Live News</span>
+      <h1>Today's headlines</h1>
+      <p class="page-lede">Aggregated from The Hindu, Times of India, Hindustan Times, and BBC — grouped so you can scan what matters and read the full story at the source.</p>
+      <div class="news-updated">
+        <span class="live-dot"></span> Updated {updatedLabel}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap page-body">
+    <div class="tabs no-scrollbar" role="tablist">
+      <button class="tab" data-tab="all" aria-selected="true">All</button>
+      {order.map((c) => (
+        <button class="tab" data-tab={c} aria-selected="false" style={`--accent:${categories[c].accent}`}>{categories[c].label}</button>
+      ))}
+    </div>
+
+    {totalArticles === 0 && (
+      <div class="feed-note card">
+        <span class="feed-note-icon"><Icon name="info" size={22} /></span>
+        <div>
+          <h4>Headlines will appear once the feeds load</h4>
+          <p>News is fetched from public RSS feeds when the site is built or served with internet access to those sources. If you're viewing a preview without network access, this section stays empty — every other part of MindSpark still works.</p>
+        </div>
+      </div>
+    )}
+
+    {order.map((cat) => (
+      <div class="news-block" data-block={cat} data-count={categories[cat].articles.length}>
+        <div class="news-block-head">
+          <h2 style={`--accent:${categories[cat].accent}`}>{categories[cat].label}</h2>
+          <span class="news-block-count">{categories[cat].articles.length} stories</span>
+        </div>
+        {categories[cat].articles.length > 0 ? (
+          <div class="news-grid">
+            {categories[cat].articles.map((a) => <NewsCard {...a} accent={categories[cat].accent} />)}
+          </div>
+        ) : (
+          <p class="news-block-empty">No stories available for this category right now.</p>
+        )}
+      </div>
+    ))}
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+      var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.05rem; line-height: 1.6; max-width: 62ch; margin-top: 0.9rem; }
+  .news-updated {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    margin-top: 1.2rem;
+    font-size: 0.82rem; color: var(--ink-3);
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--c-news);
+    box-shadow: 0 0 0 0 rgba(37,99,235,0.5);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.5); }
+    70% { box-shadow: 0 0 0 7px rgba(37,99,235,0); }
+    100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); }
+  }
+
+  .page-body { padding: 2.4rem 1.5rem 1rem; }
+
+  .tabs { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 2rem; }
+  .tab {
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.87rem; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .tab:hover { border-color: var(--ink-3); color: var(--ink); }
+  .tab[aria-selected="true"] {
+    background: var(--accent, var(--ink));
+    border-color: var(--accent, var(--ink));
+    color: #fff;
+  }
+
+  .news-block { margin-bottom: 2.8rem; }
+  .news-block-head { display: flex; align-items: baseline; gap: 0.8rem; margin-bottom: 1.2rem; }
+  .news-block-head h2 {
+    font-size: 1.5rem;
+    padding-left: 0.7rem;
+    border-left: 3px solid var(--accent);
+    line-height: 1;
+  }
+  .news-block-count { font-size: 0.8rem; color: var(--ink-3); }
+  .news-block-empty { color: var(--ink-3); font-size: 0.9rem; padding: 1rem 0; }
+
+  .news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+  @media (max-width: 880px) { .news-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .news-grid { grid-template-columns: 1fr; } }
+
+  .feed-note {
+    display: flex; align-items: flex-start; gap: 1.1rem;
+    padding: 1.5rem; margin-bottom: 2rem;
+  }
+  .feed-note-icon {
+    display: grid; place-items: center;
+    width: 44px; height: 44px; border-radius: 11px;
+    background: var(--brand-tint); color: var(--brand); flex-shrink: 0;
+  }
+  .feed-note h4 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+  .feed-note p { color: var(--ink-2); font-size: 0.88rem; line-height: 1.6; }
+</style>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const blocks = document.querySelectorAll('.news-block');
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+      tab.setAttribute('aria-selected', 'true');
+      const target = tab.dataset.tab;
+      blocks.forEach((b) => {
+        b.style.display = target === 'all' || b.dataset.block === target ? '' : 'none';
+      });
+    });
+  });
+</script>

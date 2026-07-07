@@ -1,0 +1,229 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = 'A clear, distraction-free platform for news, general knowledge, polity, and mythology.' } = Astro.props;
+const path = Astro.url.pathname;
+
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/news', label: 'News' },
+  { href: '/gk', label: 'Knowledge' },
+  { href: '/politics', label: 'Polity' },
+  { href: '/mythology', label: 'Mythology' },
+  { href: '/quiz', label: 'Quiz' },
+];
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>{title} · MindSpark</title>
+</head>
+<body>
+  <header class="hdr">
+    <div class="wrap hdr-inner">
+      <a href="/" class="brand" aria-label="MindSpark home">
+        <span class="brand-mark"><Icon name="spark" size={20} /></span>
+        <span class="brand-word">MindSpark</span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Primary">
+        {nav.map((item) => (
+          <a href={item.href} class:list={['nav-link', { on: isActive(item.href) }]}>{item.label}</a>
+        ))}
+      </nav>
+
+      <div class="hdr-right">
+        <a href="/about" class="nav-link nav-about" class:list={[{ on: isActive('/about') }]}>About</a>
+        <a href="/quiz" class="btn btn-primary btn-sm hdr-cta">Take the quiz</a>
+        <button id="menuBtn" class="menu-btn" aria-label="Open menu" aria-expanded="false">
+          <Icon name="menu" size={22} />
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobileNav" class="nav-mobile" aria-label="Mobile">
+      {[...nav, { href: '/about', label: 'About' }].map((item) => (
+        <a href={item.href} class:list={['nav-mobile-link', { on: isActive(item.href) }]}>{item.label}</a>
+      ))}
+    </nav>
+  </header>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer class="ftr">
+    <div class="wrap">
+      <div class="ftr-grid">
+        <div class="ftr-brand">
+          <a href="/" class="brand">
+            <span class="brand-mark"><Icon name="spark" size={20} /></span>
+            <span class="brand-word">MindSpark</span>
+          </a>
+          <p>Everything worth knowing, clearly. Curated news and knowledge for the naturally curious.</p>
+        </div>
+        <div class="ftr-col">
+          <h4 class="ftr-h">Read</h4>
+          <a href="/news">News</a>
+          <a href="/gk">General Knowledge</a>
+          <a href="/politics">Indian Polity</a>
+          <a href="/mythology">Mythology</a>
+        </div>
+        <div class="ftr-col">
+          <h4 class="ftr-h">More</h4>
+          <a href="/quiz">Daily Quiz</a>
+          <a href="/about">About</a>
+          <a href="/rss-monitor">Feed Status</a>
+        </div>
+      </div>
+      <div class="ftr-base">
+        <span>© {new Date().getFullYear()} MindSpark</span>
+        <span class="dot"></span>
+        <span>Built with Astro &amp; Tailwind CSS</span>
+      </div>
+    </div>
+  </footer>
+
+  <style>
+    /* ── Header ── */
+    .hdr {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(244, 245, 247, 0.82);
+      backdrop-filter: saturate(1.4) blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .hdr-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 66px;
+      gap: 1.5rem;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--ink); }
+    .brand:hover { color: var(--ink); }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+    }
+    .brand-word {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 1.28rem;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-desktop { display: flex; gap: 0.15rem; }
+    .nav-link {
+      padding: 0.45rem 0.8rem;
+      border-radius: var(--r-sm);
+      color: var(--ink-2);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s, background 0.15s;
+    }
+    .nav-link:hover { color: var(--ink); background: rgba(22,24,31,0.04); }
+    .nav-link.on { color: var(--brand); background: var(--brand-tint); }
+
+    .hdr-right { display: flex; align-items: center; gap: 0.6rem; }
+    .nav-about { padding: 0.45rem 0.7rem; }
+
+    .menu-btn {
+      display: none;
+      background: none; border: none; cursor: pointer;
+      color: var(--ink); padding: 0.3rem;
+    }
+
+    .nav-mobile { display: none; flex-direction: column; padding: 0.5rem 1.5rem 1.1rem; border-top: 1px solid var(--line); }
+    .nav-mobile.open { display: flex; }
+    .nav-mobile-link {
+      padding: 0.8rem 0.2rem;
+      color: var(--ink-2);
+      font-size: 1rem;
+      font-weight: 500;
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-mobile-link:last-child { border-bottom: none; }
+    .nav-mobile-link.on { color: var(--brand); }
+
+    @media (max-width: 860px) {
+      .nav-desktop, .nav-about, .hdr-cta { display: none; }
+      .menu-btn { display: inline-flex; }
+    }
+
+    /* ── Footer ── */
+    .ftr {
+      margin-top: 4rem;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 3.5rem 0 2rem;
+    }
+    .ftr-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 2.5rem;
+    }
+    .ftr-brand p {
+      color: var(--ink-3);
+      font-size: 0.9rem;
+      margin-top: 0.9rem;
+      max-width: 320px;
+      line-height: 1.6;
+    }
+    .ftr-col { display: flex; flex-direction: column; gap: 0.6rem; }
+    .ftr-h {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-3);
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+    .ftr-col a { color: var(--ink-2); font-size: 0.9rem; }
+    .ftr-col a:hover { color: var(--brand); }
+    .ftr-base {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line);
+      color: var(--ink-3);
+      font-size: 0.82rem;
+    }
+    @media (max-width: 640px) {
+      .ftr-grid { grid-template-columns: 1fr 1fr; gap: 1.75rem; }
+      .ftr-brand { grid-column: 1 / -1; }
+    }
+  </style>
+
+  <script>
+    const btn = document.getElementById('menuBtn');
+    const nav = document.getElementById('mobileNav');
+    btn?.addEventListener('click', () => {
+      const open = nav?.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(!!open));
+    });
+  </script>
+</body>
+</html>

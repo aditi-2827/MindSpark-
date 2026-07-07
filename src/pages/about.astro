@@ -1,0 +1,126 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+
+const principles = [
+  { icon: 'shield', title: 'Reader-first, always', body: 'No ads, no pop-ups, no engagement tricks. The design gets out of the way so you can focus on the content.' },
+  { icon: 'book', title: 'Clear over clever', body: 'Every explainer is written to be understood on the first read — plain language, real context, no filler.' },
+  { icon: 'external', title: 'Sourced &amp; honest', body: 'News links straight to the original publisher. We aggregate and organise; we do not rewrite the reporting.' },
+  { icon: 'bolt', title: 'Fast everywhere', body: 'Pre-rendered pages and smart caching mean the site stays quick, even on a slow connection.' },
+];
+
+const stack = [
+  { name: 'Astro', role: 'Web framework' },
+  { name: 'Sanity CMS', role: 'Content management' },
+  { name: 'Tailwind CSS', role: 'Styling engine' },
+  { name: 'rss-parser', role: 'News aggregation' },
+];
+---
+
+<Layout title="About" description="What MindSpark is, why it exists, and how it's built.">
+  <section class="page-hero" style="--accent:var(--brand)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="spark" size={15} /> About</span>
+      <h1>Everything worth knowing, clearly</h1>
+      <p class="page-lede">MindSpark is a calm, ad-free place to stay informed and keep learning. It brings together live news, a growing knowledge library, and a daily quiz — all in one clean, fast interface.</p>
+    </div>
+  </section>
+
+  <section class="wrap about-body">
+    <div class="about-lead">
+      <h2>Why we built it</h2>
+      <p>The modern web is loud. Reading a single article can mean dodging pop-ups, auto-playing videos, and a dozen tracking scripts. MindSpark is a small rebellion against that — a space where the content is the point.</p>
+      <p>It's especially made for curious minds and students preparing for exams, where general knowledge, polity, and mythology all matter. Instead of scattering that across a hundred tabs, we keep it organised, searchable, and pleasant to read.</p>
+    </div>
+
+    <h3 class="about-h3">What we stand for</h3>
+    <div class="principles">
+      {principles.map((p) => (
+        <div class="principle card">
+          <span class="principle-icon"><Icon name={p.icon} size={20} /></span>
+          <h4>{p.title}</h4>
+          <p set:html={p.body}></p>
+        </div>
+      ))}
+    </div>
+
+    <h3 class="about-h3">Under the hood</h3>
+    <p class="about-stack-intro">MindSpark is built with a modern, lightweight stack focused on speed and simplicity.</p>
+    <div class="stack">
+      {stack.map((s) => (
+        <div class="stack-item">
+          <strong>{s.name}</strong>
+          <span>{s.role}</span>
+        </div>
+      ))}
+    </div>
+
+    <div class="about-cta card">
+      <div>
+        <h3>Ready to explore?</h3>
+        <p>Jump into the knowledge library or test yourself with today's quiz.</p>
+      </div>
+      <div class="about-cta-btns">
+        <a href="/gk" class="btn btn-primary"><Icon name="book" size={17} /> Explore knowledge</a>
+        <a href="/quiz" class="btn btn-ghost"><Icon name="quiz" size={17} /> Take the quiz</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(90% 120% at 0% 0%, var(--brand-tint), transparent 60%),
+      var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.08rem; line-height: 1.65; max-width: 62ch; margin-top: 0.9rem; }
+
+  .about-body { max-width: 860px; padding-top: 3rem; padding-bottom: 1rem; }
+  .about-lead h2 { margin-bottom: 1rem; }
+  .about-lead p { color: var(--ink-2); font-size: 1.04rem; line-height: 1.75; margin-bottom: 1rem; max-width: 68ch; }
+
+  .about-h3 { margin: 3rem 0 1.3rem; }
+
+  .principles { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  .principle { padding: 1.4rem; }
+  .principle-icon {
+    display: grid; place-items: center;
+    width: 42px; height: 42px; border-radius: 11px;
+    background: var(--brand-tint); color: var(--brand);
+    margin-bottom: 0.9rem;
+  }
+  .principle h4 { font-size: 1.05rem; margin-bottom: 0.35rem; }
+  .principle p { color: var(--ink-2); font-size: 0.9rem; line-height: 1.6; }
+  @media (max-width: 620px) { .principles { grid-template-columns: 1fr; } }
+
+  .about-stack-intro { color: var(--ink-2); margin-bottom: 1.2rem; }
+  .stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+  .stack-item {
+    padding: 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    text-align: center;
+  }
+  .stack-item strong { display: block; font-family: 'Fraunces', serif; font-size: 1.05rem; color: var(--ink); }
+  .stack-item span { font-size: 0.78rem; color: var(--ink-3); }
+  @media (max-width: 620px) { .stack { grid-template-columns: 1fr 1fr; } }
+
+  .about-cta {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    margin-top: 3rem; padding: 2rem;
+    background:
+      radial-gradient(120% 140% at 100% 0%, var(--brand-tint), transparent 55%),
+      var(--surface);
+  }
+  .about-cta h3 { margin-bottom: 0.3rem; }
+  .about-cta p { color: var(--ink-2); font-size: 0.92rem; }
+  .about-cta-btns { display: flex; gap: 0.7rem; flex-shrink: 0; flex-wrap: wrap; }
+  @media (max-width: 680px) {
+    .about-cta { flex-direction: column; align-items: flex-start; }
+  }
+</style>

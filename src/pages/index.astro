@@ -1,0 +1,386 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import NewsCard from '../components/NewsCard.astro';
+import Icon from '../components/Icon.astro';
+import { fetchRSSFeedsByCategory } from '../lib/rssFeedService.js';
+import { getSparks, getGK, getPolitics, getMythology, getQuiz } from '../lib/sanity.js';
+
+export const prerender = false; // live: fresh news + latest content counts
+
+const [SPARKS, GK, POLITICS, MYTHOLOGY, QUIZ] = await Promise.all([
+  getSparks(), getGK(), getPolitics(), getMythology(), getQuiz(),
+]);
+
+let stories = [];
+try {
+  const { articles } = await fetchRSSFeedsByCategory('national', 3);
+  stories = articles;
+} catch {}
+
+const gkCount = GK.reduce((n, c) => n + c.items.length, 0);
+const polCount = POLITICS.reduce((n, c) => n + c.items.length, 0);
+const mythCount = MYTHOLOGY.reduce((n, c) => n + c.items.length, 0);
+
+const topics = [
+  { href: '/news', icon: 'news', color: 'var(--c-news)', title: 'Live News', desc: 'Headlines from The Hindu, TOI, BBC and more — refreshed continuously.', meta: '4 categories' },
+  { href: '/gk', icon: 'book', color: 'var(--c-gk)', title: 'General Knowledge', desc: 'History, geography, science, economy, sports, awards, and symbols.', meta: `${gkCount} entries` },
+  { href: '/politics', icon: 'landmark', color: 'var(--c-politics)', title: 'Indian Polity', desc: 'The Constitution, rights, government, judiciary, and democracy.', meta: `${polCount} entries` },
+  { href: '/mythology', icon: 'flame', color: 'var(--c-myth)', title: 'Mythology', desc: 'The Ramayana, Mahabharata, Vedas, deities, and festival stories.', meta: `${mythCount} entries` },
+];
+---
+
+<Layout title="Home">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-left rise">
+        <span class="eyebrow"><Icon name="spark" size={15} /> Everything worth knowing, clearly</span>
+        <h1 class="hero-title">A calmer way to<br /><span class="hero-em">learn and stay informed.</span></h1>
+        <p class="hero-lede">Curated news, a growing knowledge library, and a daily quiz — no ads, no clutter, no noise. Just the things worth your attention.</p>
+        <div class="hero-cta">
+          <a href="/news" class="btn btn-primary btn-lg"><Icon name="news" size={18} /> Read the news</a>
+          <a href="/quiz" class="btn btn-ghost btn-lg"><Icon name="quiz" size={18} /> Take today's quiz</a>
+        </div>
+        <div class="hero-stats">
+          <div><strong>{gkCount + polCount + mythCount}+</strong><span>knowledge entries</span></div>
+          <div><strong>{QUIZ.length}</strong><span>quiz questions</span></div>
+          <div><strong>10+</strong><span>news sources</span></div>
+        </div>
+      </div>
+
+      <!-- Signature: Spark of the day -->
+      <aside class="spark-card rise" aria-live="polite">
+        <div class="spark-head">
+          <span class="spark-mark"><Icon name="spark" size={16} /></span>
+          <span>Spark of the day</span>
+        </div>
+        <p class="spark-text" id="sparkText">{SPARKS[0]}</p>
+        <div class="spark-foot">
+          <div class="spark-dots" id="sparkDots"></div>
+          <button class="spark-next btn-quiet btn btn-sm" id="sparkNext">Next <Icon name="arrow" size={15} /></button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- TOPICS -->
+  <section class="section topics-section">
+    <div class="wrap">
+      <SectionHead eyebrow="Explore" icon="compass" title="Four ways to feed your curiosity" subtitle="Each section is searchable and organised by theme, so you can browse or dive straight to what you need." />
+      <div class="topics">
+        {topics.map((t) => (
+          <a href={t.href} class="topic card" style={`--accent:${t.color}`}>
+            <span class="topic-icon"><Icon name={t.icon} size={22} /></span>
+            <div class="topic-body">
+              <div class="topic-top">
+                <h3>{t.title}</h3>
+                <span class="topic-meta">{t.meta}</span>
+              </div>
+              <p>{t.desc}</p>
+            </div>
+            <span class="topic-go"><Icon name="arrow" size={18} /></span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- LATEST NEWS -->
+  <section class="section news-section">
+    <div class="wrap">
+      <div class="section-head-row">
+        <SectionHead eyebrow="Fresh today" icon="news" title="Latest headlines" accent="var(--c-news)" />
+        <a href="/news" class="btn btn-ghost btn-sm see-all">All news <Icon name="arrow" size={15} /></a>
+      </div>
+      {stories.length > 0 ? (
+        <div class="news-grid">
+          {stories.map((a) => <NewsCard {...a} accent="var(--c-news)" />)}
+        </div>
+      ) : (
+        <div class="news-empty card">
+          <span class="news-empty-icon"><Icon name="news" size={24} /></span>
+          <div>
+            <h4>Live headlines appear here</h4>
+            <p>The news feeds load when the site runs with network access to the sources. Everything else on the site works offline.</p>
+          </div>
+          <a href="/news" class="btn btn-ghost btn-sm">Open news</a>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- QUIZ CTA -->
+  <section class="section">
+    <div class="wrap">
+      <div class="quiz-banner">
+        <div class="quiz-banner-text">
+          <span class="eyebrow" style="color:var(--c-quiz)"><Icon name="quiz" size={15} /> Daily quiz</span>
+          <h2>Think you know it? Prove it.</h2>
+          <p>{QUIZ.length} questions across history, science, polity, and mythology — with a short explanation after every answer.</p>
+        </div>
+        <a href="/quiz" class="btn btn-lg quiz-banner-btn"><Icon name="quiz" size={18} /> Start the quiz</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section class="section why-section">
+    <div class="wrap">
+      <SectionHead eyebrow="Why MindSpark" icon="shield" title="Built for reading, not for clicks" />
+      <div class="why-grid">
+        <div class="why">
+          <span class="why-icon"><Icon name="bolt" size={20} /></span>
+          <h4>Fast &amp; static</h4>
+          <p>Pages are pre-rendered and cached, so they load instantly on any connection.</p>
+        </div>
+        <div class="why">
+          <span class="why-icon"><Icon name="shield" size={20} /></span>
+          <h4>No tracking</h4>
+          <p>No ads, no pop-ups, no analytics following you around. Your attention is yours.</p>
+        </div>
+        <div class="why">
+          <span class="why-icon"><Icon name="book" size={20} /></span>
+          <h4>Sourced &amp; clear</h4>
+          <p>News links back to the original publisher; knowledge is written to be understood.</p>
+        </div>
+        <div class="why">
+          <span class="why-icon"><Icon name="compass" size={20} /></span>
+          <h4>Easy to browse</h4>
+          <p>Search and filter every section, on desktop or phone, without the maze.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</Layout>
+
+<script define:vars={{ sparks: SPARKS }}>
+  const textEl = document.getElementById('sparkText');
+  const dotsEl = document.getElementById('sparkDots');
+  const nextBtn = document.getElementById('sparkNext');
+  let i = 0;
+  let timer;
+
+  dotsEl.innerHTML = sparks.map((_, k) => `<span class="sdot${k === 0 ? ' on' : ''}"></span>`).join('');
+  const dots = () => dotsEl.querySelectorAll('.sdot');
+
+  function show(n) {
+    i = (n + sparks.length) % sparks.length;
+    textEl.style.opacity = '0';
+    setTimeout(() => {
+      textEl.textContent = sparks[i];
+      textEl.style.opacity = '1';
+      dots().forEach((d, k) => d.classList.toggle('on', k === i));
+    }, 180);
+  }
+  function auto() { timer = setInterval(() => show(i + 1), 6000); }
+  function reset() { clearInterval(timer); auto(); }
+
+  nextBtn.addEventListener('click', () => { show(i + 1); reset(); });
+  auto();
+</script>
+
+<style>
+  /* ── HERO ── */
+  .hero { padding: 4.5rem 0 3.5rem; }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 3rem;
+    align-items: center;
+  }
+  .hero-title { margin: 1.1rem 0 1.1rem; }
+  .hero-em {
+    color: var(--brand);
+    font-style: italic;
+    font-weight: 500;
+  }
+  .hero-lede {
+    color: var(--ink-2);
+    font-size: 1.12rem;
+    line-height: 1.62;
+    max-width: 46ch;
+  }
+  .hero-cta { display: flex; gap: 0.75rem; margin-top: 1.8rem; flex-wrap: wrap; }
+  .hero-stats {
+    display: flex;
+    gap: 2.4rem;
+    margin-top: 2.4rem;
+    padding-top: 1.8rem;
+    border-top: 1px solid var(--line);
+  }
+  .hero-stats strong {
+    display: block;
+    font-family: 'Fraunces', serif;
+    font-size: 1.7rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .hero-stats span { font-size: 0.78rem; color: var(--ink-3); }
+
+  /* Spark card (signature) */
+  .spark-card {
+    background: linear-gradient(160deg, #1b2050, var(--brand-strong) 60%);
+    color: #fff;
+    border-radius: var(--r-xl);
+    padding: 1.8rem;
+    box-shadow: var(--sh-lg);
+    position: relative;
+    overflow: hidden;
+  }
+  .spark-card::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(225,144,11,0.35), transparent 70%);
+  }
+  .spark-head {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 1.1rem;
+  }
+  .spark-mark {
+    display: grid; place-items: center;
+    width: 26px; height: 26px; border-radius: 8px;
+    background: var(--gold); color: #fff;
+  }
+  .spark-text {
+    font-family: 'Fraunces', serif;
+    font-size: 1.32rem;
+    line-height: 1.4;
+    min-height: 5.5em;
+    transition: opacity 0.18s ease;
+  }
+  .spark-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; }
+  .spark-dots { display: flex; gap: 5px; }
+  .spark-next.btn-quiet { color: rgba(255,255,255,0.85); }
+  .spark-next.btn-quiet:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+  @media (max-width: 860px) {
+    .hero { padding: 3rem 0 2rem; }
+    .hero-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .spark-text { min-height: 0; }
+  }
+  @media (max-width: 460px) {
+    .hero-stats { gap: 1.4rem; }
+  }
+
+  /* ── TOPICS ── */
+  .topics { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  .topic {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.4rem;
+    color: var(--ink);
+  }
+  .topic:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--sh-lg);
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+    color: var(--ink);
+  }
+  .topic-icon {
+    flex-shrink: 0;
+    display: grid; place-items: center;
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 12%, #fff);
+    color: var(--accent);
+  }
+  .topic-body { flex: 1; }
+  .topic-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .topic-top h3 { font-size: 1.18rem; }
+  .topic-meta {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, #fff);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .topic p { color: var(--ink-2); font-size: 0.9rem; line-height: 1.55; margin-top: 0.4rem; }
+  .topic-go { color: var(--ink-3); align-self: center; transition: transform 0.2s, color 0.2s; }
+  .topic:hover .topic-go { transform: translateX(3px); color: var(--accent); }
+  @media (max-width: 700px) { .topics { grid-template-columns: 1fr; } }
+
+  /* ── NEWS ── */
+  .section-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .section-head-row .shead { margin-bottom: 2rem; }
+  .see-all { flex-shrink: 0; margin-top: 0.3rem; }
+  .news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+  @media (max-width: 880px) { .news-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .news-grid { grid-template-columns: 1fr; } }
+
+  .news-empty {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1.6rem;
+  }
+  .news-empty-icon {
+    display: grid; place-items: center;
+    width: 48px; height: 48px; border-radius: 12px;
+    background: var(--brand-tint); color: var(--brand);
+    flex-shrink: 0;
+  }
+  .news-empty h4 { font-size: 1.05rem; margin-bottom: 0.2rem; }
+  .news-empty p { color: var(--ink-2); font-size: 0.88rem; line-height: 1.5; }
+  .news-empty .btn { flex-shrink: 0; margin-left: auto; }
+  @media (max-width: 620px) {
+    .news-empty { flex-direction: column; align-items: flex-start; }
+    .news-empty .btn { margin-left: 0; }
+  }
+
+  /* ── QUIZ BANNER ── */
+  .quiz-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2.6rem 2.8rem;
+    border-radius: var(--r-xl);
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(227,27,84,0.14), transparent 55%),
+      var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--sh);
+  }
+  .quiz-banner h2 { margin: 0.6rem 0 0.5rem; }
+  .quiz-banner p { color: var(--ink-2); font-size: 0.98rem; max-width: 52ch; line-height: 1.55; }
+  .quiz-banner-btn { background: var(--c-quiz); color: #fff; flex-shrink: 0; }
+  .quiz-banner-btn:hover { background: #c01547; color: #fff; }
+  @media (max-width: 760px) {
+    .quiz-banner { flex-direction: column; align-items: flex-start; padding: 2rem 1.6rem; }
+  }
+
+  /* ── WHY ── */
+  .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; }
+  .why {
+    padding: 1.4rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+  }
+  .why-icon {
+    display: grid; place-items: center;
+    width: 42px; height: 42px; border-radius: 11px;
+    background: var(--brand-tint); color: var(--brand);
+    margin-bottom: 0.9rem;
+  }
+  .why h4 { font-size: 1.02rem; margin-bottom: 0.3rem; }
+  .why p { color: var(--ink-2); font-size: 0.86rem; line-height: 1.55; }
+  @media (max-width: 820px) { .why-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 460px) { .why-grid { grid-template-columns: 1fr; } }
+</style>
+
+<style is:global>
+  .sdot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: all 0.2s; }
+  .sdot.on { background: var(--gold); width: 18px; border-radius: 3px; }
+</style>

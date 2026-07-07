@@ -1,0 +1,38 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Explorer from '../components/Explorer.astro';
+import Icon from '../components/Icon.astro';
+import { getPolitics } from '../lib/sanity.js';
+
+export const prerender = false; // rendered live: Sanity edits appear instantly
+
+const POLITICS = await getPolitics();
+const total = POLITICS.reduce((n, c) => n + c.items.length, 0);
+---
+
+<Layout title="Indian Polity" description="Understand the Indian Constitution, fundamental rights, the union government, the judiciary, elections, and federalism.">
+  <section class="page-hero" style="--accent:var(--c-politics)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="landmark" size={15} /> Indian Polity</span>
+      <h1>How India governs itself</h1>
+      <p class="page-lede">{total} clear explainers on the Constitution, rights and duties, the government, the courts, and democracy — the essentials of Indian polity, minus the jargon.</p>
+    </div>
+  </section>
+
+  <section class="wrap page-body">
+    <Explorer categories={POLITICS} accent="#6941C6" uid="pol" searchPlaceholder="Search polity topics…" />
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+      var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.05rem; line-height: 1.6; max-width: 60ch; margin-top: 0.9rem; }
+  .page-body { padding: 2.6rem 1.5rem 1rem; }
+</style>

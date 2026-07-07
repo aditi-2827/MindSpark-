@@ -1,0 +1,126 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import { checkFeedHealth } from '../lib/rssFeedService.js';
+
+export const prerender = false; // rendered live on each request
+import { cacheStats } from '../lib/cache.js';
+
+let health = { summary: { total: 0, online: 0, offline: 0 }, feeds: [] };
+try {
+  health = await checkFeedHealth();
+} catch {}
+const cache = cacheStats();
+const pct = health.summary.total ? Math.round((health.summary.online / health.summary.total) * 100) : 0;
+---
+
+<Layout title="Feed Status" description="Live health monitoring for every news feed powering MindSpark.">
+  <section class="page-hero" style="--accent:var(--c-news)">
+    <div class="wrap">
+      <span class="eyebrow"><Icon name="refresh" size={15} /> System</span>
+      <h1>Feed status monitor</h1>
+      <p class="page-lede">A real-time health check of every RSS source. Feeds are tested at build time; some may show offline in a preview without network access.</p>
+    </div>
+  </section>
+
+  <section class="wrap monitor-body">
+    <div class="summary-grid">
+      <div class="summary card">
+        <span class="summary-label">Feeds online</span>
+        <strong class="summary-value" style="color:var(--ok)">{health.summary.online}<em>/ {health.summary.total}</em></strong>
+        <div class="summary-bar"><div class="summary-bar-fill" style={`width:${pct}%`}></div></div>
+      </div>
+      <div class="summary card">
+        <span class="summary-label">Offline</span>
+        <strong class="summary-value" style={health.summary.offline ? 'color:var(--err)' : ''}>{health.summary.offline}</strong>
+        <span class="summary-hint">{health.summary.offline ? 'Some sources unreachable' : 'All sources responding'}</span>
+      </div>
+      <div class="summary card">
+        <span class="summary-label">Cache entries</span>
+        <strong class="summary-value">{cache.active}</strong>
+        <span class="summary-hint">{cache.expired} expired · {cache.total} total</span>
+      </div>
+    </div>
+
+    <h3 class="monitor-h3">All feeds</h3>
+    <div class="feed-table card">
+      <div class="feed-row feed-row-head">
+        <span>Source</span>
+        <span class="feed-url-col">Feed URL</span>
+        <span>Response</span>
+        <span class="feed-status-col">Status</span>
+      </div>
+      {health.feeds.length > 0 ? health.feeds.map((f) => (
+        <div class="feed-row">
+          <span class="feed-source">{f.source}</span>
+          <span class="feed-url feed-url-col">{f.url.replace(/^https?:\/\//, '')}</span>
+          <span class="feed-time">{f.responseTime}ms</span>
+          <span class="feed-status-col">
+            <span class={`badge ${f.status === 'online' ? 'badge-ok' : 'badge-err'}`}>
+              <span class="badge-dot"></span>{f.status}
+            </span>
+          </span>
+        </div>
+      )) : (
+        <div class="feed-empty">
+          <Icon name="info" size={20} />
+          <p>No feed data available. Feed checks run when the site is built with network access.</p>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page-hero {
+    padding: 3.2rem 0 2.4rem;
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%), var(--surface);
+  }
+  .page-hero .eyebrow { color: var(--accent); margin-bottom: 0.8rem; }
+  .page-lede { color: var(--ink-2); font-size: 1.05rem; line-height: 1.6; max-width: 62ch; margin-top: 0.9rem; }
+
+  .monitor-body { padding-top: 2.6rem; padding-bottom: 1rem; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; margin-bottom: 2.6rem; }
+  .summary { padding: 1.4rem; }
+  .summary-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+  .summary-value { display: block; font-family: 'Fraunces', serif; font-size: 2.1rem; font-weight: 600; color: var(--ink); line-height: 1; margin: 0.6rem 0; }
+  .summary-value em { font-size: 1rem; font-style: normal; color: var(--ink-3); font-family: 'Inter', sans-serif; }
+  .summary-hint { font-size: 0.8rem; color: var(--ink-3); }
+  .summary-bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 0.3rem; }
+  .summary-bar-fill { height: 100%; background: var(--ok); border-radius: 999px; }
+  @media (max-width: 720px) { .summary-grid { grid-template-columns: 1fr; } }
+
+  .monitor-h3 { margin-bottom: 1.2rem; }
+
+  .feed-table { overflow: hidden; }
+  .feed-row {
+    display: grid;
+    grid-template-columns: 1.2fr 2.4fr 0.8fr 0.9fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.95rem 1.3rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.87rem;
+  }
+  .feed-row:last-child { border-bottom: none; }
+  .feed-row-head {
+    background: var(--surface-2);
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3);
+  }
+  .feed-source { font-weight: 600; color: var(--ink); }
+  .feed-url { color: var(--ink-3); font-family: ui-monospace, 'SF Mono', monospace; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feed-time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .badge-ok { background: color-mix(in srgb, var(--ok) 12%, #fff); color: var(--ok); }
+  .badge-err { background: color-mix(in srgb, var(--err) 10%, #fff); color: var(--err); }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .feed-empty { display: flex; align-items: center; gap: 0.7rem; padding: 2rem 1.3rem; color: var(--ink-3); }
+  .feed-empty p { font-size: 0.9rem; }
+
+  @media (max-width: 680px) {
+    .feed-url-col { display: none; }
+    .feed-row { grid-template-columns: 1.4fr 0.8fr 0.9fr; }
+  }
+</style>
