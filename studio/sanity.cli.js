@@ -2,7 +2,7 @@ import { defineCliConfig } from 'sanity/cli';
 
 export default defineCliConfig({
   api: {
-    projectId: '1p2ora83',
+    projectId: 'YOUR_PROJECT_ID',
     dataset: 'production',
   },
 });
