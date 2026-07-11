@@ -8,7 +8,7 @@ export default defineConfig({
   title: 'MindSpark',
 
   // Set these in studio/.env  (see studio/.env.example)
-  projectId: process.env.SANITY_STUDIO_PROJECT_ID || '1p2ora83',
+  projectId: process.env.SANITY_STUDIO_PROJECT_ID || 'YOUR_PROJECT_ID',
   dataset: process.env.SANITY_STUDIO_DATASET || 'production',
 
   plugins: [
